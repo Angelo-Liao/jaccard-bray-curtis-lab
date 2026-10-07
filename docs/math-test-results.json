@@ -1,0 +1,65 @@
+{
+  "checkedAt": "2026-10-07T09:48:02.231Z",
+  "testedFile": "dist/math.js",
+  "syntheticCases": [
+    {
+      "name": "identical",
+      "pass": true,
+      "similarityJ": 1,
+      "similarityBC": 1
+    },
+    {
+      "name": "disjoint",
+      "pass": true,
+      "similarityJ": 0,
+      "similarityBC": 0
+    },
+    {
+      "name": "rare_uniques",
+      "pass": true,
+      "similarityJ": 0.3333333333333333,
+      "similarityBC": 0.9900990099009901
+    },
+    {
+      "name": "abundance_swap",
+      "pass": true,
+      "similarityJ": 1,
+      "similarityBC": 0.2
+    },
+    {
+      "name": "double_effort",
+      "pass": true,
+      "similarityJ": 1,
+      "similarityBC": 0.6666666666666666
+    },
+    {
+      "name": "binary",
+      "pass": true,
+      "similarityJ": 0.3333333333333333,
+      "similarityBC": 0.5
+    },
+    {
+      "name": "one_empty",
+      "pass": true,
+      "similarityJ": 0,
+      "similarityBC": 0
+    },
+    {
+      "name": "both_empty",
+      "pass": true,
+      "similarityJ": null,
+      "similarityBC": null
+    }
+  ],
+  "exhaustivePairModes": 12288,
+  "assertions": 216517,
+  "status": "passed",
+  "semimetricCounterexample": {
+    "direct": 1,
+    "via": 0.6666666666666666
+  },
+  "notTested": [
+    "Rendered desktop/mobile layout",
+    "R package execution"
+  ]
+}
