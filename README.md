@@ -1,28 +1,28 @@
-# 群落有多像：Jaccard × Bray–Curtis
+# 生態群落分析公式互動指南（大四專題方法學導讀）
 
-繁體中文互動教學網站。以合成植物資料比較二元 Jaccard 與非負量資料的 Bray–Curtis；包含公式拆解、資料轉換、空樣本處理、原始論文與代表性教科書的教學脈絡，以及獨立內容／數值查核。
+專為大四專題讀者打造的互動式靜態網站（零外部依賴、離線與 GitHub Pages 皆可流暢開啟），透過即時互動圖表、逐步公式帶入與原始論文脈絡，深入淺出講解比較 **公民科學（iNaturalist 觀察筆數）** 與 **專家調查（樣區植物累積覆蓋度）** 時所採用的核心統計指標：
 
-## 使用
+- **01 Jaccard 相似度與相異度**（J, D_J）— 動態文氏圖與 a, b, c 滑桿
+- **02 Beta 多樣性拆解：替換 vs. 巢狀**（β_jac = β_jtu + β_jne）— 互動式物種有無矩陣與 Baselga (2012) 等豐富度虛線框圖解
+- **03 Bray–Curtis 相對組成**（BC_s, BC_d）— 相對比例標準化與重疊面積長條圖
+- **04 Spearman 等級相關**（ρ_common vs. ρ_union）— 名次斜率連線圖與聯集補 0 效應對比
+- **05 綜合指標對照表、情境速查與 R 實作邏輯**
+- **06 完整原始論文文獻庫**（含主題篩選與一鍵複製引用）
 
-直接開啟 `dist/index.html`，或執行 `python3 -m http.server 8000 --directory dist`。純 HTML/CSS/JavaScript，無 API key、無後端、無資料上傳。
+## 本地預覽
 
-## 開發與驗證
+直接雙擊 `index.html` 在瀏覽器中開啟即可使用。
 
-Node.js + `npm install` 後執行 `npm test`。
+## 部署至 GitHub Pages
 
-- `dist/math.js`：純計算函數，可供測試直接引用。
-- `tests/cases.json`：8 組合成示例。
-- `tests/independent-qa.cjs`：獨立差額公式及性質查核。
-- `tests/ui.cjs`：DOM 操作、輸入、顯示、連結與本機素材驗證。
-- `docs/REVIEW.md`：已驗證、修正與未驗證範圍。
-- `docs/SOURCES.md`：書目、閱讀深度與內容歸屬。
+1. 在終端機將此資料夾連到你的 GitHub 儲存庫並推送：
 
-所有數據都是合成示例，不是真實植物調查。圖解為本站重繪，手繪樣框插圖由 AI 生成，並不提供計算株數或物種鑑定依據。使用者提供的風格參考圖未納入 repo。
+```bash
+git remote add origin <你的 GitHub 專案網址>
+git push -u origin main
+```
 
-## 明確限制
-
-- 雙空樣本原式為 0/0，本站顯示無法比較。SciPy 對空集合 Jaccard 距離採 0 慣例，並非本站政策。
-- Bray–Curtis 一律限非負、同量綱且可比較的資料；相對比例轉換不會自動修正調查偏差。
-- Jaccard 固定為二元版本；二元 Bray–Curtis 對應 Sørensen–Dice，不等於 Jaccard。
-- 本版已完成數值、DOM、來源審查。實際瀏覽器排版驗證受執行環境限制，未列為通過；見查核報告。
-- 公開程式碼不代表原始論文或教科書另獲重製授權；repo 僅提供原創摘要與來源連結，不附全文掃描。
+2. 前往 GitHub 儲存庫的 **Settings → Pages**：
+   - **Source** 選擇 **Deploy from a branch**
+   - **Branch** 選擇 `main` 與 `/ (root)`，按下 **Save**。
+3. 等待約 1 分鐘，GitHub Pages 就會自動上線。

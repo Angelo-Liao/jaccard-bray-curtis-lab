@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>群落生態分析指標互動指南 | 像素生態田野手札</title>
+  <meta name="description" content="為大四專題讀者打造的像素風格互動生態統計指南，透過即時圖表、本專題實測結果與原始論文脈絡，說明 Jaccard、Bray-Curtis、Spearman 等級相關與 Baselga Beta 多樣性拆解。" />
+  <link rel="stylesheet" href="styles.css" />
+  <script defer src="app.js"></script>
+</head>
+<body>
+
+  <div class="progress-track" aria-hidden="true">
+    <div class="progress-bar" id="progress-bar"></div>
+  </div>
+
+  <!-- Single-line Pixel Sticky Header -->
+  <header class="topbar" id="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top">
+        <span class="brand-mark">β</span>
+        <span>生態群落分析公式指南</span>
+      </a>
+      <nav class="nav-links" aria-label="章節導覽">
+        <a href="#overview" data-section="overview">分析流程</a>
+        <a href="#jaccard" data-section="jaccard">Jaccard</a>
+        <a href="#beta-partition" data-section="beta-partition">替換與巢狀</a>
+        <a href="#bray-curtis" data-section="bray-curtis">Bray-Curtis</a>
+        <a href="#spearman" data-section="spearman">Spearman</a>
+        <a href="#comparison" data-section="comparison">指標對照</a>
+        <a href="#references" data-section="references">原始論文</a>
+      </nav>
+    </div>
+  </header>
+
+  <!-- Slimmer Full-Bleed Hi-Bit Autumn Wilderness Pixel Hero -->
+  <section class="hero-stage" id="top">
+    <div class="pixel-scene-wrap" aria-label="秋林溪畔像素生態風景插畫">
+      <canvas id="pixel-hero-canvas" width="320" height="76"></canvas>
+    </div>
+
+    <div class="hero-content-band">
+      <div class="hero-inner">
+        <div>
+          <h1>用互動圖表讀懂專題裡的每一個生態公式</h1>
+          <p class="lead">
+            這份田野手札寫給正在閱讀我大四專題（蘭陽地區公民科學與專家植物調查比較）的讀者。當我們把 iNaturalist 觀察筆數與專家樣方覆蓋度放在 30 個 1 km² 網格中比較時，Jaccard、Beta 多樣性拆解、Bray-Curtis 與 Spearman 各自回答了不同問題。每個章節都有互動儀表板，並附上我這次專題的實測結果作為對照。
+          </p>
+          <div class="hero-actions">
+            <a class="cta-primary" href="#jaccard">開始互動實驗</a>
+            <a class="cta-secondary" href="#references">查閱原始論文</a>
+          </div>
+        </div>
+
+        <div class="hero-index" aria-label="核心指標快速跳轉">
+          <a href="#jaccard">
+            <span class="idx-num">01</span>
+            <div>
+              <strong>Jaccard 相似度與相異度</strong>
+              <span class="idx-sub">只看物種有無，衡量兩份清單的重疊比例</span>
+            </div>
+          </a>
+          <a href="#beta-partition">
+            <span class="idx-num">02</span>
+            <div>
+              <strong>替換與巢狀拆解（Baselga）</strong>
+              <span class="idx-sub">分辨差異來自「物種不同」還是「採樣不足」</span>
+            </div>
+          </a>
+          <a href="#bray-curtis">
+            <span class="idx-num">03</span>
+            <div>
+              <strong>Bray-Curtis 相對組成</strong>
+              <span class="idx-sub">標準化不同單位後，比較優勢物種的比例重疊</span>
+            </div>
+          </a>
+          <a href="#spearman">
+            <span class="idx-num">04</span>
+            <div>
+              <strong>Spearman 等級相關</strong>
+              <span class="idx-sub">先轉名次再套 Pearson，含平手平均名次圖解</span>
+            </div>
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Band 00: Overview -->
+  <section class="band band-white" id="overview">
+    <div class="container">
+      <div class="section-head">
+        <h2>比較公民科學與專家調查前，資料怎麼處理？</h2>
+        <p>本專題研究區位於蘭陽地區，以 30 個已完成專家植物調查的 1 km × 1 km 網格為空間比較單位，同時檢視單一網格與全區合併的群落一致性。</p>
+      </div>
+
+      <div class="workflow-grid">
+        <div class="wf-item">
+          <span class="wf-n">01</span>
+          <h3>學名標準化與聚合</h3>
+          <p>讀取逐筆資料、核對網格 ID，並依標準化完整學名（保留種下分類）聚合，避免同物異名干擾。</p>
+        </div>
+        <div class="wf-item">
+          <span class="wf-n">02</span>
+          <h3>建立兩來源聯集</h3>
+          <p>將公民科學與專家調查對齊到同一份聯集學名清單；單一來源缺記錄時補 0。</p>
+        </div>
+        <div class="wf-item">
+          <span class="wf-n">03</span>
+          <h3>有無與相對比例轉換</h3>
+          <p>二元有無用於 Jaccard 與 Beta 拆解；觀察筆數與累積覆蓋度各自除以總和，轉為相對比例。</p>
+        </div>
+        <div class="wf-item">
+          <span class="wf-n">04</span>
+          <h3>全區與逐格獨立計算</h3>
+          <p>全區指數須先合併 30 格再重算（跨格重複學名只算一次），不可用逐格平均代替全區結果。</p>
+        </div>
+      </div>
+
+      <div class="callout callout-warn">
+        <strong>解讀所有指標前的兩個核心原則（Anderson et al., 2011）：</strong><br />
+        1. <strong>排除雙零（Joint absences）</strong>：兩個樣區都沒有出現某種植物，不代表它們更相似（高山與海邊都沒有中海拔物種，不代表兩地很像）。Jaccard 與 Bray-Curtis 都排除雙零。<br />
+        2. <strong>未記錄不等於真實不存在</strong>：某來源沒有記錄到某植物，往往反映採樣努力量、物候季節或觀察者偏好，不能直接等同於當地沒有該物種。
+      </div>
+    </div>
+  </section>
+
+  <!-- Band 01: Jaccard -->
+  <section class="band band-stone" id="jaccard">
+    <div class="container">
+      <div class="section-head">
+        <h2>兩份物種清單有多少重疊？Jaccard 相似度與相異度</h2>
+        <p>Jaccard 指數只看「有沒有記錄到」，把每種植物視為同等重要，直接計算共有物種佔所有出現物種（聯集）的比例。</p>
+      </div>
+
+      <div class="split">
+        <div>
+          <div class="formula-panel">
+            <div class="formula-caption">符號定義與計算公式（a 共有、b 專家獨有、c 公民獨有）</div>
+            <div class="math-block">
+              <span class="math-lhs"><i>J</i> =</span>
+              <span class="frac"><span class="num"><i>a</i></span><span class="den"><i>a</i> + <i>b</i> + <i>c</i></span></span>
+            </div>
+            <div class="math-block">
+              <span class="math-lhs"><i>D<sub>J</sub></i> = β<sub>jac</sub> = 1 − <i>J</i> =</span>
+              <span class="frac"><span class="num"><i>b</i> + <i>c</i></span><span class="den"><i>a</i> + <i>b</i> + <i>c</i></span></span>
+            </div>
+          </div>
+
+          <div class="thesis-box">
+            <div class="thesis-box-title">在本專題中的實測結果（蘭陽 30 格目前自整版）</div>
+            <p>合併全區共記錄 <strong>1,133</strong> 個分類單元（iNat 860、專家 674），其中共有 <strong>401</strong>、專家獨有 <strong>273</strong>、iNat 獨有 <strong>459</strong>。全區名錄重疊度達 35.4%，但縮小到單一 1 km² 網格時，重疊度中位數僅約 10.7%。</p>
+            <div class="thesis-stats">
+              <div class="t-stat"><div class="ts-k">全區 Jaccard</div><div class="ts-v">0.354</div></div>
+              <div class="t-stat"><div class="ts-k">30 格中位數</div><div class="ts-v">0.107</div></div>
+              <div class="t-stat"><div class="ts-k">逐格範圍</div><div class="ts-v">0 ~ 0.259</div></div>
+            </div>
+            <div class="mini-bar-group">
+              <div class="mini-bar-row">
+                <span>全區合併</span>
+                <div class="mini-track"><div class="mini-fill" style="width:35.4%; background:var(--pine);"></div></div>
+                <span class="mono">0.354</span>
+              </div>
+              <div class="mini-bar-row">
+                <span>逐格中位數</span>
+                <div class="mini-track"><div class="mini-fill" style="width:10.7%; background:var(--lake);"></div></div>
+                <span class="mono">0.107</span>
+              </div>
+              <div class="mini-bar-row">
+                <span>單格最高值</span>
+                <div class="mini-track"><div class="mini-fill" style="width:25.9%; background:var(--amber);"></div></div>
+                <span class="mono">0.259</span>
+              </div>
+            </div>
+            <p class="hint">註：網格 266001 無 iNat 紀錄（專家 225 筆），逐格表保留 J = 0 並註記缺乏公民紀錄，不能解讀為真實空群落。</p>
+          </div>
+
+          <div class="paper-block">
+            <h3>原始論文來源</h3>
+            <div class="paper-list">
+              <div class="paper-item">
+                <div><strong>Jaccard, P. (1901).</strong> <em>Distribution de la flore alpine dans le bassin des Dranses et dans quelques régions voisines.</em> Bulletin de la Société Vaudoise des Sciences Naturelles, 37, 241–272.</div>
+                <div class="note">瑞士植物學家 Paul Jaccard 研究阿爾卑斯山高山植物分佈時，首度提出群落係數衡量兩地植物相的重疊度。</div>
+              </div>
+              <div class="paper-item">
+                <div><strong>Jaccard, P. (1912).</strong> <em>The distribution of the flora in the alpine zone.</em> New Phytologist, 11(2), 37–50.<span class="doi-text">DOI: 10.1111/j.1469-8137.1912.tb05611.x</span></div>
+                <div class="note">以英文發表於《New Phytologist》，成為現代生態學引用 Jaccard 指數最經典的原典。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lab-surface">
+          <div class="lab-heading">互動實驗：拖曳滑桿觀察文氏圖與即時計算</div>
+          <div class="preset-row">
+            <button class="btn" data-jaccard="14,10,16">專題全區等比例</button>
+            <button class="btn" data-jaccard="20,2,2">高度重疊</button>
+            <button class="btn" data-jaccard="10,25,0">專家涵蓋 iNat（巢狀）</button>
+            <button class="btn" data-jaccard="5,15,15">各自獨有（替換）</button>
+          </div>
+
+          <div class="svg-frame">
+            <svg id="venn-svg" viewBox="0 0 420 200" aria-label="Jaccard 文氏圖">
+              <circle id="venn-expert" class="venn-circle" cx="155" cy="100" r="68" fill="#3d5a80" fill-opacity="0.22" stroke="#221a1c" stroke-width="2.5"></circle>
+              <circle id="venn-inat" class="venn-circle" cx="265" cy="100" r="68" fill="#4a7846" fill-opacity="0.24" stroke="#221a1c" stroke-width="2.5"></circle>
+              <text x="108" y="28" text-anchor="middle" font-size="13" font-weight="800" fill="#3d5a80">專家調查 (B)</text>
+              <text x="312" y="28" text-anchor="middle" font-size="13" font-weight="800" fill="#4a7846">iNaturalist (A)</text>
+              <text id="venn-b-txt" x="118" y="96" text-anchor="middle" font-size="17" font-weight="800" fill="#3d5a80">b = 15</text>
+              <text x="118" y="114" text-anchor="middle" font-size="11" fill="#6c5b5c">專家獨有</text>
+              <text id="venn-a-txt" x="210" y="96" text-anchor="middle" font-size="17" font-weight="800" fill="#221a1c">a = 10</text>
+              <text x="210" y="114" text-anchor="middle" font-size="11" fill="#6c5b5c">共有</text>
+              <text id="venn-c-txt" x="302" y="96" text-anchor="middle" font-size="17" font-weight="800" fill="#4a7846">c = 5</text>
+              <text x="302" y="114" text-anchor="middle" font-size="11" fill="#6c5b5c">iNat 獨有</text>
+            </svg>
+          </div>
+
+          <div class="slider-stack">
+            <div class="slider-row">
+              <label for="sl-a">共有物種 (<i>a</i>)</label>
+              <input id="sl-a" type="range" min="0" max="40" value="14" />
+              <span class="val-num" id="val-a">14</span>
+            </div>
+            <div class="slider-row">
+              <label for="sl-b">專家獨有 (<i>b</i>)</label>
+              <input id="sl-b" type="range" min="0" max="40" value="10" />
+              <span class="val-num" id="val-b">10</span>
+            </div>
+            <div class="slider-row">
+              <label for="sl-c">iNat 獨有 (<i>c</i>)</label>
+              <input id="sl-c" type="range" min="0" max="40" value="16" />
+              <span class="val-num" id="val-c">16</span>
+            </div>
+          </div>
+
+          <div class="live-calc" id="jaccard-calc"></div>
+
+          <div class="metrics-row">
+            <div class="metric-box"><div class="m-label">聯集總數 U</div><div class="m-val" id="out-u">40</div></div>
+            <div class="metric-box"><div class="m-label">Jaccard 相似度 J</div><div class="m-val" id="out-j">0.350</div></div>
+            <div class="metric-box accent-turn"><div class="m-label">Jaccard 相異度 D<sub>J</sub></div><div class="m-val" id="out-dj">0.650</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Band 02: Beta Partitioning (Cabin Night Stage) -->
+  <section class="band band-forest" id="beta-partition">
+    <div class="container">
+      <div class="section-head">
+        <h2>差異來自物種替換，還是採樣不完整？Beta 多樣性拆解</h2>
+        <p>兩份清單的 Jaccard 相異度很高，背後有兩種截然相反的生態機制。Baselga (2010, 2012) 將總相異度精準拆解為「替換」與「巢狀」兩項可相加的成分。</p>
+      </div>
+
+      <div class="split">
+        <div>
+          <ul style="margin: 0 0 1.15rem 1.2rem; display:flex; flex-direction:column; gap:0.55rem;">
+            <li><strong style="color:#ff8057;">物種替換（Turnover, β<sub>jtu</sub>）</strong>：一邊的物種被另一邊的不同物種取代。在本專題中反映兩來源各自記錄到不同類群的植物，具高度互補性。</li>
+            <li><strong style="color:#f6b94c;">巢狀結構（Nestedness, β<sub>jne</sub>）</strong>：物種較少的一方是較多一方的子集，沒有發生替換，純粹是豐富度落差所致。</li>
+          </ul>
+
+          <div class="formula-panel">
+            <div class="formula-caption">Baselga (2012) Jaccard 家族加法拆解</div>
+            <div class="math-block">
+              <span class="math-lhs">β<sub>jac</sub> = β<sub>jtu</sub> + β<sub>jne</sub></span>
+            </div>
+            <div class="math-block">
+              <span class="math-lhs">β<sub>jtu</sub> =</span>
+              <span class="frac"><span class="num">2 min(<i>b</i>, <i>c</i>)</span><span class="den"><i>a</i> + 2 min(<i>b</i>, <i>c</i>)</span></span>
+            </div>
+            <div class="math-block">
+              <span class="math-lhs">β<sub>jne</sub> = β<sub>jac</sub> − β<sub>jtu</sub> =</span>
+              <span class="frac"><span class="num">max(<i>b</i>, <i>c</i>) − min(<i>b</i>, <i>c</i>)</span><span class="den"><i>a</i> + <i>b</i> + <i>c</i></span></span>
+              <span class="math-op">·</span>
+              <span class="frac"><span class="num"><i>a</i></span><span class="den"><i>a</i> + 2 min(<i>b</i>, <i>c</i>)</span></span>
+            </div>
+          </div>
+
+          <div class="thesis-box">
+            <div class="thesis-box-title">在本專題中的實測結果（替換壓倒性主導）</div>
+            <p>全區（<i>a</i> = 401, <i>b</i> = 273, <i>c</i> = 459）的總相異度為 <strong>0.6461</strong>，其中<strong>替換成分佔 0.5766（佔比 89.2%）</strong>、巢狀成分僅 <strong>0.0695（佔比 10.8%）</strong>。逐格檢視 29 個共同有紀錄網格，有 <strong>28 格替換佔比超過 50%</strong>、<strong>21 格達 80% 以上</strong>。</p>
+            <div class="mini-bar-group">
+              <div class="mini-bar-row">
+                <span>專題全區拆解</span>
+                <div class="mini-track">
+                  <div class="mini-fill" style="width:57.7%; background:var(--maple);" title="替換 0.577"></div>
+                  <div class="mini-fill" style="width:6.9%; background:var(--amber);" title="巢狀 0.070"></div>
+                  <div class="mini-fill" style="width:35.4%; background:var(--pine);" title="相似 0.354"></div>
+                </div>
+                <span class="mono">89.2% 替換</span>
+              </div>
+            </div>
+            <p class="hint">結論：兩來源重疊度低，主因不是「公民只是專家名錄的小子集」，而是雙方各自拍到、記錄到許多對方沒出現的獨有植物（例如 262002 為無共有但雙方各有紀錄；270008 則偏向巢狀）。</p>
+          </div>
+
+          <details class="extra-box">
+            <summary>進階說明：為什麼 β<sub>jtu</sub> 的分母是 a + 2 min(b, c) 而不是 a + b + c？</summary>
+            <p style="margin-top:0.45rem;">
+              兩地之間實際發生替換的物種數是 2 min(<i>b</i>, <i>c</i>)。Baselga (2012) 指出，衡量替換比例的分母必須是「假設兩地物種數相同時，總共可能被替換的物種數」，即 <i>a</i> + 2 min(<i>b</i>, <i>c</i>)（見右側虛線框）。若誤用總聯集 <i>a</i> + <i>b</i> + <i>c</i> 作分母，豐富度落差越大時會越嚴重低估替換。
+            </p>
+          </details>
+
+          <div class="paper-block">
+            <h3>原始論文來源</h3>
+            <div class="paper-list">
+              <div class="paper-item">
+                <div><strong>Baselga, A. (2010).</strong> <em>Partitioning the turnover and nestedness components of beta diversity.</em> Global Ecology and Biogeography, 19(1), 134–143.<span class="doi-text">DOI: 10.1111/j.1466-8238.2009.00490.x</span></div>
+                <div class="note">提出 Beta 多樣性加法拆解架構，將總相異度區分為純空間替換與巢狀導致的相異度。</div>
+              </div>
+              <div class="paper-item">
+                <div><strong>Baselga, A. (2012).</strong> <em>The relationship between species replacement, dissimilarity derived from nestedness, and nestedness.</em> Global Ecology and Biogeography, 21(12), 1223–1232.<span class="doi-text">DOI: 10.1111/j.1466-8238.2011.00756.x</span></div>
+                <div class="note">推導本專題採用的 Jaccard 家族拆解公式（β<sub>jac</sub> = β<sub>jtu</sub> + β<sub>jne</sub>）。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lab-surface">
+          <div class="lab-heading">互動實驗：點擊像素方塊切換物種有無（sp1 到 sp10）</div>
+          <div class="preset-row">
+            <button class="btn" data-beta="nested">純巢狀（子集）</button>
+            <button class="btn" data-beta="turnover">純替換（同豐富度）</button>
+            <button class="btn" data-beta="mixed">混合型（類似本專題）</button>
+            <button class="btn" data-beta="disjoint">無交集但豐富度不同</button>
+          </div>
+
+          <div class="species-matrix">
+            <div class="site-row">
+              <span class="site-label expert">專家調查</span>
+              <div class="sp-cells" id="row-expert"></div>
+            </div>
+            <div class="site-row">
+              <span class="site-label inat">iNaturalist</span>
+              <div class="sp-cells" id="row-inat"></div>
+            </div>
+          </div>
+
+          <div class="legend-row">
+            <span class="legend-item"><span class="swatch" style="background:var(--slate-mtn)"></span>共有 (a)</span>
+            <span class="legend-item"><span class="swatch" style="background:var(--lake)"></span>專家獨有 (b)</span>
+            <span class="legend-item"><span class="swatch" style="background:var(--pine)"></span>iNat 獨有 (c)</span>
+          </div>
+
+          <div class="svg-frame" style="margin-top:0.9rem;">
+            <svg id="baselga-svg" viewBox="0 0 420 112" aria-label="Baselga 等豐富度虛線框示意圖"></svg>
+          </div>
+
+          <div class="stacked-bar-wrap">
+            <div style="display:flex; justify-content:space-between; font-size:0.82rem; margin-bottom:0.35rem; color:var(--parchment);">
+              <span>總相異度拆解（β<sub>jac</sub> = β<sub>jtu</sub> + β<sub>jne</sub>）</span>
+              <span class="mono" id="beta-abc-summary">a=3, b=5, c=0</span>
+            </div>
+            <div class="stacked-bar">
+              <div class="bar-seg jtu" id="bar-jtu" style="width:0%"></div>
+              <div class="bar-seg jne" id="bar-jne" style="width:62.5%"></div>
+              <div class="bar-seg sim" id="bar-sim" style="width:37.5%"></div>
+            </div>
+            <div class="legend-row">
+              <span class="legend-item"><span class="swatch" style="background:var(--maple)"></span>替換 β<sub>jtu</sub></span>
+              <span class="legend-item"><span class="swatch" style="background:var(--amber)"></span>巢狀 β<sub>jne</sub></span>
+              <span class="legend-item"><span class="swatch" style="background:var(--pine)"></span>相似度 J</span>
+            </div>
+          </div>
+
+          <div class="live-calc" id="beta-calc"></div>
+
+          <div class="metrics-row">
+            <div class="metric-box"><div class="m-label">總相異度 β<sub>jac</sub></div><div class="m-val" id="out-bjac">0.625</div></div>
+            <div class="metric-box accent-turn"><div class="m-label">替換 β<sub>jtu</sub></div><div class="m-val" id="out-bjtu">0.000</div></div>
+            <div class="metric-box accent-nest"><div class="m-label">巢狀 β<sub>jne</sub></div><div class="m-val" id="out-bjne">0.625</div></div>
+            <div class="metric-box"><div class="m-label">替換佔比</div><div class="m-val" id="out-tfrac">0.0%</div></div>
+          </div>
+
+          <div class="callout" id="beta-interpret" style="margin-top:0.95rem; margin-bottom:0; font-size:0.88rem;">載入中...</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Band 03: Bray-Curtis -->
+  <section class="band band-white" id="bray-curtis">
+    <div class="container">
+      <div class="section-head">
+        <h2>納入優勢比例後還像嗎？Bray-Curtis 相對組成</h2>
+        <p>即使兩份資料記錄到相同的植物，專家樣方中優勢的喬木與民眾愛拍的顯眼野花，在比例結構上可能截然不同。Bray-Curtis 透過相對化消除單位差異，直接量化兩者組成比例的重疊面積。</p>
+      </div>
+
+      <div class="split split-reverse">
+        <div class="lab-surface">
+          <div class="lab-heading">互動實驗：調整覆蓋度與觀察筆數，即時看比例重疊</div>
+          <div class="preset-row">
+            <button class="btn" data-abundance="similar">優勢結構一致</button>
+            <button class="btn" data-abundance="bias">民眾偏好拍野花</button>
+            <button class="btn" data-abundance="unique">含獨有物種（補 0）</button>
+          </div>
+
+          <table class="abundance-table">
+            <thead>
+              <tr>
+                <th>代表物種</th>
+                <th style="color:var(--lake)">專家覆蓋度</th>
+                <th style="color:var(--pine)">iNat 筆數</th>
+                <th>重疊比例</th>
+              </tr>
+            </thead>
+            <tbody id="abundance-tbody"></tbody>
+          </table>
+
+          <div class="svg-frame">
+            <svg id="bc-svg" viewBox="0 0 420 185" aria-label="Bray-Curtis 相對組成對比圖"></svg>
+          </div>
+
+          <div class="live-calc" id="bc-calc"></div>
+
+          <div class="metrics-row">
+            <div class="metric-box"><div class="m-label">BC 相似度 BC<sub>s</sub></div><div class="m-val" id="out-bcs">0.000</div></div>
+            <div class="metric-box accent-turn"><div class="m-label">BC 相異度 BC<sub>d</sub></div><div class="m-val" id="out-bcd">0.000</div></div>
+            <div class="metric-box accent-exp"><div class="m-label">同期 Jaccard J</div><div class="m-val" id="out-bc-j">0.000</div></div>
+          </div>
+        </div>
+
+        <div>
+          <div class="formula-panel">
+            <div class="formula-caption">來源內相對化與 Bray-Curtis 公式</div>
+            <div class="math-block">
+              <span class="math-lhs"><i>P<sub>i</sub></i> =</span>
+              <span class="frac"><span class="num">citizen<sub>i</sub></span><span class="den">Σ citizen</span></span>
+              <span class="math-op">,</span>
+              <span class="math-lhs"><i>R<sub>c,i</sub></i> =</span>
+              <span class="frac"><span class="num">expert<sub>i</sub></span><span class="den">Σ expert</span></span>
+            </div>
+            <div class="math-block">
+              <span class="math-lhs"><i>BC<sub>d</sub></i> =</span>
+              <span class="frac"><span class="num">Σ |<i>P<sub>i</sub></i> − <i>R<sub>c,i</sub></i>|</span><span class="den">Σ (<i>P<sub>i</sub></i> + <i>R<sub>c,i</sub></i>)</span></span>
+              <span class="math-op">=</span>
+              <span class="frac"><span class="num">1</span><span class="den">2</span></span>
+              <span>Σ |<i>P<sub>i</sub></i> − <i>R<sub>c,i</sub></i>|</span>
+            </div>
+            <div class="math-block">
+              <span class="math-lhs"><i>BC<sub>s</sub></i> = 1 − <i>BC<sub>d</sub></i> = Σ min(<i>P<sub>i</sub></i>, <i>R<sub>c,i</sub></i>)</span>
+            </div>
+          </div>
+
+          <div class="thesis-box">
+            <div class="thesis-box-title">在本專題中的實測結果（相對組成相似度低於有無重疊）</div>
+            <p>納入觀察筆數比例與覆蓋度比例後，全區 Bray-Curtis 相似度為 <strong>0.2739</strong>（相異度 <strong>0.7261</strong>），低於只看有無的 Jaccard（0.3539）；29 個有效網格的中位數約 <strong>0.1115</strong>（最高 263002 為 0.270、最低 262002 與 264009 為 0.000）。</p>
+            <div class="mini-bar-group">
+              <div class="mini-bar-row">
+                <span>全區 BC 相似</span>
+                <div class="mini-track"><div class="mini-fill" style="width:27.4%; background:var(--pine);"></div></div>
+                <span class="mono">0.274</span>
+              </div>
+              <div class="mini-bar-row">
+                <span>29 格中位數</span>
+                <div class="mini-track"><div class="mini-fill" style="width:11.1%; background:var(--lake);"></div></div>
+                <span class="mono">0.111</span>
+              </div>
+              <div class="mini-bar-row">
+                <span>對照全區 J</span>
+                <div class="mini-track"><div class="mini-fill" style="width:35.4%; background:var(--amber);"></div></div>
+                <span class="mono">0.354</span>
+              </div>
+            </div>
+            <p class="hint">註：網格 266001 因無 iNat 紀錄無法計算相對比例，依規範保留為 NA，不當作 0 納入計算。</p>
+          </div>
+
+          <div class="paper-block">
+            <h3>原始論文來源</h3>
+            <div class="paper-list">
+              <div class="paper-item">
+                <div><strong>Bray, J. R., &amp; Curtis, J. T. (1957).</strong> <em>An ordination of the upland forest communities of southern Wisconsin.</em> Ecological Monographs, 27(4), 325–349.<span class="doi-text">DOI: 10.2307/1942268</span></div>
+                <div class="note">研究美國威斯康辛州南部高地森林群落排序時提出，避免單一極端優勢種主導相關係數，成為群落生態學使用率最高的定量相異度指標。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Band 04: Spearman -->
+  <section class="band band-stone" id="spearman">
+    <div class="container">
+      <div class="section-head">
+        <h2>專家常見的植物，民眾是不是也最常拍？Spearman 等級相關</h2>
+        <p>Spearman 的核心概念很單純：<strong>不直接拿原始絕對量（筆數或覆蓋度）去算線性相關，而是先把兩組數值各自轉換成「名次（Rank）」rg(<i>P</i>) 與 rg(<i>R</i>)，再把這兩組名次直接套進 Pearson 相關係數公式</strong>。</p>
+      </div>
+
+      <div class="split">
+        <div>
+          <div class="formula-panel">
+            <div class="formula-caption">兩步驟：1. 數值轉名次 rg(P)、rg(R) → 2. 對兩組名次套用 Pearson 公式</div>
+            <div class="math-block">
+              <span class="math-lhs">ρ =</span>
+              <span class="frac"><span class="num">cov(rg(<i>P</i>), rg(<i>R</i>))</span><span class="den">σ<sub>rg(P)</sub> · σ<sub>rg(R)</sub></span></span>
+            </div>
+            <p class="hint" style="margin-top:0.3rem;">
+              只有在「完全沒有平手名次」時，才能簡化寫成 ρ = 1 − 6Σd<sub>i</sub><sup>2</sup> / [n(n<sup>2</sup>−1)]；生態資料常有平手，因此實務上皆以標準平均名次套入上方 Pearson 公式計算。
+            </p>
+          </div>
+
+          <div class="ties-box">
+            <strong>平手平均名次怎麼處理？（Ties 範例圖解）</strong>
+            <p style="margin-top:0.35rem;">如果多個物種的數值一樣（例如聯集補 0 時出現一堆 0），不能隨便決定誰排前面，而是把牠們佔用的名次位置<strong>取平均值</strong>。以下面 5 種植物（由大到小排名）為例：</p>
+            <table class="ties-table">
+              <thead>
+                <tr>
+                  <th>物種</th>
+                  <th>觀察筆數</th>
+                  <th>佔用位置</th>
+                  <th>最終平均名次 rg(P)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td>A 相思樹</td><td class="mono">50</td><td class="mono">第 1 名</td><td class="mono"><strong>1</strong></td></tr>
+                <tr class="tie-hl"><td>B 芒草</td><td class="mono">20</td><td class="mono">第 2、3 名平手</td><td class="mono">(2+3)/2 = 2.5</td></tr>
+                <tr class="tie-hl"><td>C 腎蕨</td><td class="mono">20</td><td class="mono">第 2、3 名平手</td><td class="mono">(2+3)/2 = 2.5</td></tr>
+                <tr class="tie-hl"><td>D 姑婆芋</td><td class="mono">0</td><td class="mono">第 4、5 名平手</td><td class="mono">(4+5)/2 = 4.5</td></tr>
+                <tr class="tie-hl"><td>E 咸豐草</td><td class="mono">0</td><td class="mono">第 4、5 名平手</td><td class="mono">(4+5)/2 = 4.5</td></tr>
+              </tbody>
+            </table>
+            <p class="hint">在本專題聯集超過 1,000 個分類單元時，某來源沒記錄的數百個「0」會全部平手，出現像 <strong>515.5</strong> 這樣的非整數名次，這也是為什麼不能用無平手簡化公式的原因。</p>
+          </div>
+
+          <div class="thesis-box">
+            <div class="thesis-box-title">在本專題中的實測結果（舊版共同 29 格敏感度分析示範）</div>
+            <p>比較「只算共有物種（ρ<sub>common</sub>）」與「納入獨有物種補 0（ρ<sub>union</sub>）」會看到明顯落差：在雙方都有記錄的植物中，排名呈現<strong>弱正相關</strong>；一旦納入大量獨有物種補 0，整體排序相關就趨近於零。</p>
+            <div class="thesis-stats">
+              <div class="t-stat"><div class="ts-k">種級 共有 ρ (n=424)</div><div class="ts-v">+0.224</div></div>
+              <div class="t-stat"><div class="ts-k">種級 聯集 ρ (n=1082)</div><div class="ts-v">+0.017</div></div>
+              <div class="t-stat"><div class="ts-k">含種下 共有 ρ (n=420)</div><div class="ts-v">+0.206</div></div>
+              <div class="t-stat"><div class="ts-k">含種下 聯集 ρ (n=1106)</div><div class="ts-v">-0.010</div></div>
+            </div>
+            <p class="hint">註：以上為舊版共同 29 格經 R 驗算的敏感度示範，呈現「共有弱正相關、聯集近零」的結構特徵；最新完整核名版之正式 Spearman 數值待確認分析口徑後核定。</p>
+          </div>
+
+          <div class="paper-block">
+            <h3>原始論文來源</h3>
+            <div class="paper-list">
+              <div class="paper-item">
+                <div><strong>Spearman, C. (1904).</strong> <em>The proof and measurement of association between two things.</em> The American Journal of Psychology, 15(1), 72–101.<span class="doi-text">DOI: 10.2307/1412159</span></div>
+                <div class="note">提出以名次取代原始數值衡量單調關聯，對偏態與極端值穩健，非常適合生態豐度與公民觀察筆數。</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="lab-surface">
+          <div class="lab-heading">互動圖解：名次斜率連線圖（與上一節數據即時連動）</div>
+          <div class="preset-row">
+            <button class="btn" data-abundance="similar">高度正相關</button>
+            <button class="btn" data-abundance="bias">偏好反差（負相關）</button>
+            <button class="btn" data-abundance="unique">獨有物種補 0 落差</button>
+          </div>
+          <p class="hint" style="margin-bottom:0.6rem;">連線越平行代表排序越一致；交叉越多代表排序越分歧（虛線表示含補 0 的獨有物種）。</p>
+
+          <div class="svg-frame">
+            <svg id="spearman-svg" viewBox="0 0 420 220" aria-label="Spearman 名次斜率圖"></svg>
+          </div>
+
+          <div class="metrics-row">
+            <div class="metric-box"><div class="m-label">共有物種 ρ<sub>common</sub></div><div class="m-val" id="out-rho-common">0.000</div></div>
+            <div class="metric-box accent-exp"><div class="m-label">聯集補 0 ρ<sub>union</sub></div><div class="m-val" id="out-rho-union">0.000</div></div>
+          </div>
+
+          <div class="callout" id="spearman-interpret" style="margin-top:0.95rem; margin-bottom:0; font-size:0.88rem;">載入中...</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Band 05: Comparison & R Code -->
+  <section class="band band-white" id="comparison">
+    <div class="container">
+      <div class="section-head">
+        <h2>一次看懂五個指標的定位與 R 語言實作</h2>
+        <p>依據 Anderson et al. (2011) 的整合路線圖，搭配不同性質的指標，才能完整呈現公民科學與專家調查之間的差異結構。</p>
+      </div>
+
+      <div class="table-wrap">
+        <table class="compare-table">
+          <thead>
+            <tr>
+              <th>指標名稱</th>
+              <th>使用資料</th>
+              <th>排除雙零</th>
+              <th>本專題全區概況</th>
+              <th>回答的核心生態問題</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Jaccard (<i>J</i>, <i>D<sub>J</sub></i>)</strong></td>
+              <td>二元有無（0/1）</td>
+              <td>是</td>
+              <td class="mono">J = 0.354（中位數 0.107）</td>
+              <td>兩份物種清單的重疊比例有多高（稀有種與優勢種等權）？</td>
+            </tr>
+            <tr>
+              <td><strong>替換 (β<sub>jtu</sub>)</strong></td>
+              <td>二元有無（0/1）</td>
+              <td>是</td>
+              <td class="mono">0.577（佔相異度 89.2%）</td>
+              <td>差異中有多少來自兩來源各自記錄到不同類群？</td>
+            </tr>
+            <tr>
+              <td><strong>巢狀 (β<sub>jne</sub>)</strong></td>
+              <td>二元有無（0/1）</td>
+              <td>是</td>
+              <td class="mono">0.070（佔相異度 10.8%）</td>
+              <td>差異中有多少來自豐富度落差或單方採樣不完整？</td>
+            </tr>
+            <tr>
+              <td><strong>Bray-Curtis (<i>BC<sub>s</sub></i>, <i>BC<sub>d</sub></i>)</strong></td>
+              <td>相對比例（定量）</td>
+              <td>是</td>
+              <td class="mono">BC<sub>s</sub> = 0.274（中位數 0.111）</td>
+              <td>兩者在優勢物種組成比例上的重疊面積有多高？</td>
+            </tr>
+            <tr>
+              <td><strong>Spearman (ρ)</strong></td>
+              <td>相對比例之名次</td>
+              <td>視子集而定</td>
+              <td class="mono">共有 ~0.21／聯集 ~0.00</td>
+              <td>兩者對物種常見程度的排名順序是否呈現單調一致？</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="decision-panel">
+        <div class="lab-heading" style="margin-bottom:0.65rem;">情境速查：你想問什麼問題，就看哪個指標</div>
+        <div class="preset-row" id="decision-btns">
+          <button class="btn active" data-q="q1">兩份名錄重疊度高嗎？</button>
+          <button class="btn" data-q="q2">差異是因為查得太少，還是拍到不同種？</button>
+          <button class="btn" data-q="q3">優勢植物的比例分布像不像？</button>
+          <button class="btn" data-q="q4">專家常見的植物，民眾是不是也最常拍？</button>
+        </div>
+        <div class="decision-result" id="decision-result"></div>
+      </div>
+
+      <h3 style="font-size:1.2rem; margin-top:2rem; color:var(--bark-dark);">專題核心運算 R 程式碼示意</h3>
+      <p class="hint" style="margin-top:0.35rem;">假設 <code>citizen</code>（觀察筆數）與 <code>expert</code>（累積覆蓋度）已依同一聯集標準化完整學名對齊，缺記錄補 0。</p>
+
+      <div class="code-wrap">
+        <button class="copy-btn" id="copy-r-btn">複製 R 程式碼</button>
+<pre id="r-code-block"># 1. 二元有無計數（a: 共有, b: 專家獨有, c: iNat 獨有）
+a &lt;- sum(citizen &gt; 0 &amp; expert &gt; 0)
+b &lt;- sum(citizen == 0 &amp; expert &gt; 0)
+c &lt;- sum(citizen &gt; 0 &amp; expert == 0)
+
+# 2. Jaccard 相似度
+J &lt;- if (a + b + c &gt; 0) a / (a + b + c) else NA_real_
+
+if (sum(citizen) &gt; 0 &amp;&amp; sum(expert) &gt; 0) {
+  # 3. 相對組成標準化與 Bray-Curtis
+  Pi &lt;- citizen / sum(citizen)
+  Rc &lt;- expert / sum(expert)
+  BC_d &lt;- sum(abs(Pi - Rc)) / sum(Pi + Rc)
+  BC_s &lt;- 1 - BC_d
+
+  # 4. Spearman 等級相關（自動使用平均名次處理平手）
+  common &lt;- citizen &gt; 0 &amp; expert &gt; 0
+  rho_common &lt;- if (sum(common) &gt; 1 &amp;&amp; length(unique(Pi[common])) &gt; 1 &amp;&amp;
+                    length(unique(Rc[common])) &gt; 1) {
+    cor(Pi[common], Rc[common], method = "spearman")
+  } else NA_real_
+
+  rho_union &lt;- if (length(unique(Pi)) &gt; 1 &amp;&amp; length(unique(Rc)) &gt; 1) {
+    cor(Pi, Rc, method = "spearman")
+  } else NA_real_
+
+  # 5. Baselga (2012) Jaccard Beta 多樣性拆解（替換 + 巢狀）
+  beta_jac &lt;- 1 - J
+  beta_jtu &lt;- 2 * min(b, c) / (a + 2 * min(b, c))
+  beta_jne &lt;- beta_jac - beta_jtu
+  turnover_fraction &lt;- if (beta_jac &gt; 0) beta_jtu / beta_jac else NA_real_
+} else {
+  BC_d &lt;- BC_s &lt;- rho_common &lt;- rho_union &lt;- NA_real_
+  beta_jac &lt;- beta_jtu &lt;- beta_jne &lt;- turnover_fraction &lt;- NA_real_
+}</pre>
+      </div>
+    </div>
+  </section>
+
+  <!-- Band 06: Full References -->
+  <section class="band band-stone" id="references">
+    <div class="container">
+      <div class="section-head">
+        <h2>原始論文與理論脈絡文獻庫</h2>
+        <p>依發表年份整理專題所有公式的原始出處與方法學評述，可依主題篩選並一鍵複製引用格式。</p>
+      </div>
+
+      <div class="preset-row" id="ref-filters">
+        <button class="btn active" data-filter="all">全部文獻（10）</button>
+        <button class="btn" data-filter="binary">有無重疊</button>
+        <button class="btn" data-filter="beta">Beta 拆解</button>
+        <button class="btn" data-filter="quant">豐度與排序</button>
+        <button class="btn" data-filter="framework">理論框架</button>
+      </div>
+
+      <div class="paper-list" id="ref-list">
+        <div class="paper-item" data-cat="binary">
+          <div class="cite-row">
+            <div class="cite"><strong>Jaccard, P. (1901).</strong> <em>Distribution de la flore alpine dans le bassin des Dranses et dans quelques régions voisines.</em> Bulletin de la Société Vaudoise des Sciences Naturelles, 37, 241–272.</div>
+            <button class="btn copy-cite-btn" type="button">複製引用</button>
+          </div>
+          <div class="note">提出 Jaccard 群落相似度係數的法文原典。</div>
+        </div>
+        <div class="paper-item" data-cat="quant">
+          <div class="cite-row">
+            <div class="cite"><strong>Spearman, C. (1904).</strong> <em>The proof and measurement of association between two things.</em> The American Journal of Psychology, 15(1), 72–101.<span class="doi-text">DOI: 10.2307/1412159</span></div>
+            <button class="btn copy-cite-btn" type="button">複製引用</button>
+          </div>
+          <div class="note">提出無母數 Spearman 等級相關係數（ρ）。</div>
+        </div>
+        <div class="paper-item" data-cat="binary">
+          <div class="cite-row">
+            <div class="cite"><strong>Jaccard, P. (1912).</strong> <em>The distribution of the flora in the alpine zone.</em> New Phytologist, 11(2), 37–50.<span class="doi-text">DOI: 10.1111/j.1469-8137.1912.tb05611.x</span></div>
+            <button class="btn copy-cite-btn" type="button">複製引用</button>
+          </div>
+          <div class="note">Jaccard 相似度指標最廣為引用的英文經典論文。</div>
+        </div>
+        <div class="paper-item" data-cat="beta">
+          <div class="cite-row">
+            <div class="cite"><strong>Simpson, G. G. (1943).</strong> <em>Mammals and the nature of continents.</em> American Journal of Science, 241, 1–31.</div>
+            <button class="btn copy-cite-btn" type="button">複製引用</button>
+          </div>
+          <div class="note">最早指出豐富度差異會在無物種替換時造成相異度，並提出不受豐富度影響的 Simpson 指標（β<sub>sim</sub>）。</div>
+        </div>
+        <div class="paper-item" data-cat="binary">
+          <div class="cite-row">
+            <div class="cite"><strong>Sørensen, T. A. (1948).</strong> <em>A method of establishing groups of equal amplitude in plant sociology based on similarity of species content.</em> Kongelige Danske Videnskabernes Selskabs Biologiske Skrifter, 5(4), 1–34.</div>
+            <button class="btn copy-cite-btn" type="button">複製引用</button>
+          </div>
+          <div class="note">提出 Sørensen 相似度與相異度（對共有物種 <i>a</i> 給予兩倍權重）。</div>
+        </div>
+        <div class="paper-item" data-cat="quant">
+          <div class="cite-row">
+            <div class="cite"><strong>Bray, J. R., &amp; Curtis, J. T. (1957).</strong> <em>An ordination of the upland forest communities of southern Wisconsin.</em> Ecological Monographs, 27(4), 325–349.<span class="doi-text">DOI: 10.2307/1942268</span></div>
+            <button class="btn copy-cite-btn" type="button">複製引用</button>
+          </div>
+          <div class="note">提出定量豐度相異度指標 Bray-Curtis 係數。</div>
+        </div>
+        <div class="paper-item" data-cat="framework">
+          <div class="cite-row">
+            <div class="cite"><strong>Whittaker, R. H. (1960).</strong> <em>Vegetation of the Siskiyou Mountains, Oregon and California.</em> Ecological Monographs, 30(3), 279–338.</div>
+            <button class="btn copy-cite-btn" type="button">複製引用</button>
+          </div>
+          <div class="note">正式提出 α、β、γ 多樣性概念。</div>
+        </div>
+        <div class="paper-item" data-cat="beta">
+          <div class="cite-row">
+            <div class="cite"><strong>Baselga, A. (2010).</strong> <em>Partitioning the turnover and nestedness components of beta diversity.</em> Global Ecology and Biogeography, 19(1), 134–143.<span class="doi-text">DOI: 10.1111/j.1466-8238.2009.00490.x</span></div>
+            <button class="btn copy-cite-btn" type="button">複製引用</button>
+          </div>
+          <div class="note">建立 Beta 多樣性拆解為替換與巢狀的加法架構（Sørensen 家族）。</div>
+        </div>
+        <div class="paper-item" data-cat="framework">
+          <div class="cite-row">
+            <div class="cite"><strong>Anderson, M. J., et al. (2011).</strong> <em>Navigating the multiple meanings of β diversity: a roadmap for the practicing ecologist.</em> Ecology Letters, 14(1), 19–28.<span class="doi-text">DOI: 10.1111/j.1461-0248.2010.01552.x</span></div>
+            <button class="btn copy-cite-btn" type="button">複製引用</button>
+          </div>
+          <div class="note">系統性整理 Beta 多樣性路線圖，明確比較二元與定量指標及排除雙零對生態解讀的影響。</div>
+        </div>
+        <div class="paper-item" data-cat="beta">
+          <div class="cite-row">
+            <div class="cite"><strong>Baselga, A. (2012).</strong> <em>The relationship between species replacement, dissimilarity derived from nestedness, and nestedness.</em> Global Ecology and Biogeography, 21(12), 1223–1232.<span class="doi-text">DOI: 10.1111/j.1466-8238.2011.00756.x</span></div>
+            <button class="btn copy-cite-btn" type="button">複製引用</button>
+          </div>
+          <div class="note">推導本專題採用的 Jaccard 家族替換（β<sub>jtu</sub>）與巢狀（β<sub>jne</sub>）拆解公式。</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <span>大四專題互動式方法學導讀網站 · 蘭陽地區公民科學與專家植物調查比較</span>
+      <span>Jaccard · Bray-Curtis · Spearman · Baselga Beta 多樣性拆解</span>
+    </div>
+  </footer>
+
+</body>
+</html>
