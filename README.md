@@ -11,18 +11,8 @@
 
 ## 本地預覽
 
-直接雙擊 `index.html` 在瀏覽器中開啟即可使用。
+請直接點選右上角的綠色code按鈕下載這套程式，雙擊 `index.html` 在瀏覽器中開啟即可使用。
 
-## 部署至 GitHub Pages
+## 瀏覽網頁
 
-1. 在終端機將此資料夾連到你的 GitHub 儲存庫並推送：
-
-```bash
-git remote add origin <你的 GitHub 專案網址>
-git push -u origin main
-```
-
-2. 前往 GitHub 儲存庫的 **Settings → Pages**：
-   - **Source** 選擇 **Deploy from a branch**
-   - **Branch** 選擇 `main` 與 `/ (root)`，按下 **Save**。
-3. 等待約 1 分鐘，GitHub Pages 就會自動上線。
+請點擊右側的 Deployments 欄位中的 "github-pages" (有綠色勾勾)，即可顯上瀏覽
