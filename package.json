@@ -1,1 +1,0 @@
-{"name":"jaccard-bray-curtis-lab","version":"1.0.0","private":true,"description":"Source-grounded Traditional Chinese interactive ecology similarity tutorial","scripts":{"test":"node tests/independent-qa.cjs && node tests/ui.cjs","serve":"python3 -m http.server 8000 --directory dist"},"devDependencies":{"linkedom":"0.18.13"}}
