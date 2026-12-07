@@ -13,6 +13,4 @@
 
 請直接點選右上角的綠色code按鈕下載這套程式，雙擊 `index.html` 在瀏覽器中開啟即可使用。
 
-## 瀏覽網頁
-
-請點擊右側的 Deployments 欄位中的 "github-pages" (有綠色勾勾)，即可顯上瀏覽
+## [瀏覽網頁](https://angelo-liao.github.io/jaccard-bray-curtis-lab/)
